@@ -1,0 +1,28 @@
+# Dependensi
+node_modules/
+.pnp
+.pnp.*
+
+# Build
+.next/
+out/
+build/
+dist/
+target/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Log dan cache
+*.log
+npm-debug.log*
+.turbo/
+.eslintcache
+*.tsbuildinfo
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

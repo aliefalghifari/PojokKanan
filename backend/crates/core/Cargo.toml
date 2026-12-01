@@ -1,0 +1,15 @@
+[package]
+name = "academic-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Domain akademik Academic Hub: entitas, aturan, dan layanan tanpa ketergantungan HTTP."
+
+[dependencies]
+argon2.workspace = true
+hex.workspace = true
+rand.workspace = true
+serde.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
