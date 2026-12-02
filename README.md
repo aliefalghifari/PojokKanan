@@ -32,7 +32,7 @@ PojokKanan/
 ## Ringkasan keputusan
 
 - **Stack:** Next.js + Rust (Axum) + PostgreSQL.
-- **Database:** Supabase Cloud, dipakai sebagai Postgres saja (bukan Supabase Auth).
+- **Database:** PostgreSQL. Development bisa memakai Supabase Cloud (project Singapore) atau Postgres lokal; staging/produksi memakai Supabase (Postgres saja, bukan Supabase Auth).
 - **Auth:** kustom di Rust, Argon2id, sesi cookie.
 - **Pengguna:** beberapa akun skala kecil, peran `admin` dan `user`.
 - **Broadcast:** admin → semua pengguna, dalam aplikasi.
@@ -45,7 +45,7 @@ PojokKanan/
 - Workspace Cargo: `crates/core` (domain, Argon2id, token sesi) dan `crates/api` (HTTP).
 - `GET /api/v1/health` dan `GET /api/v1/health/db`.
 - CORS origin eksplisit + middleware pemeriksa `Origin` untuk request non-GET.
-- Migrasi `0001_init.sql`: `users`, `sessions`, `workspaces`, `workspace_memberships`, `audit_logs`, RLS deny-all.
+- Migrasi `0001_init.sql`–`0003_academic.sql`: auth/admin, broadcast, dan 9 tabel akademik; isolasi tenant via FK komposit; RLS deny-all.
 - Binary `create-admin` (password diminta interaktif).
 - Test: unit hash/sesi + test router (health, penolakan origin).
 
@@ -64,6 +64,12 @@ cargo run -p api                        # http://127.0.0.1:8080
 
 cd frontend && cp .env.example .env.local
 npm install && npm run dev              # http://localhost:3000
+```
+
+Tanpa Supabase, dev memakai Postgres lokal (lihat `docs/development.md` untuk cluster port 5433):
+
+```bash
+export DATABASE_URL=postgres://potato@127.0.0.1:5433/akademik_dev
 ```
 
 ## Langkah berikutnya

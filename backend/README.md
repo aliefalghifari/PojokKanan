@@ -20,18 +20,20 @@ API dan logika bisnis PojokKanan.
 backend/
 ├── Cargo.toml        # Workspace root
 ├── crates/
-│   ├── api/          # HTTP layer: router, handler, middleware
-│   └── core/         # Domain: entity, service, repository trait
+│   ├── api/          # HTTP layer: router, handler, middleware, cookie
+│   ├── core/         # Domain: entity, service, repository trait
+│   └── store/        # Implementasi repository PostgreSQL (SQL)
 ├── migrations/       # Migrasi SQL
 └── tests/            # Integration test
 ```
 
-Pemisahan `api` dan `core` menjaga logika domain tetap bebas dari detail HTTP.
+Pemisahan `api`, `core`, dan `store` menjaga logika domain bebas dari detail
+HTTP dan SQL.
 
 ## Batasan
 
 - Handler HTTP tipis: parsing → panggil service → serialisasi respons.
-- Akses database hanya lewat repository di `core`.
+- Akses database hanya lewat repository: trait di `core`, SQL di `store`.
 - Error domain dipetakan ke status HTTP di lapisan `api`, bukan sebaliknya.
 - Versi crate dicatat di `../requirements/backend.md`.
 

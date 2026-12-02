@@ -20,6 +20,7 @@ path = "src/bin/create_admin.rs"
 
 [dependencies]
 academic-core.workspace = true
+academic-store.workspace = true
 anyhow.workspace = true
 axum.workspace = true
 dotenvy.workspace = true
@@ -34,5 +35,6 @@ tracing-subscriber.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
+async-trait.workspace = true
 http-body-util = "0.1"
 tower = { version = "0.5", features = ["util"] }

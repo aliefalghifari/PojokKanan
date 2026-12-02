@@ -104,3 +104,90 @@ Keputusan teknis beserta alasannya. Satu keputusan = satu entri. Jika berubah, t
 **Keputusan:** Simpan URL/ID folder atau file yang ditempel pengguna. Tidak ada OAuth, tidak ada pembacaan isi folder.
 **Alasan:** Integrasi Drive menambah beban consent, review scope, dan penanganan kegagalan yang tidak sebanding dengan nilai MVP.
 **Konsekuensi:** Tautan bisa mati atau kehilangan izin; aplikasi hanya menampilkan tautan, bukan menjamin akses.
+
+---
+
+## D-011 — RPS 1:1 dengan mata kuliah
+
+**Tanggal:** 2 Desember 2026
+**Keputusan:** Satu mata kuliah memiliki tepat satu RPS (`syllabi.course_id unique`). Tidak ada kolom `version` atau `is_current`.
+**Alasan:** Satu RPS per mata kuliah per semester sudah cukup untuk kebutuhan pencatatan manual; versioning menambah UI dan aturan migrasi tanpa kebutuhan nyata.
+**Konsekuensi:** RPS diganti secara utuh bila berubah. Bila kelak perlu versi, perubahan bersifat aditif (kolom + backfill), bukan migrasi destruktif.
+**Alternatif ditolak:** Tabel versi RPS sejak awal (kompleksitas tidak sebanding).
+
+---
+
+## D-012 — Deadline: tanggal wajib, jam opsional
+
+**Tanggal:** 2 Desember 2026
+**Keputusan:** `assignments.due_date date not null`, `due_time time null`. Tanpa jam berarti jatuh tempo 23:59 waktu lokal pengguna.
+**Alasan:** Banyak tugas hanya punya tanggal; memaksa jam membuat pengguna mengarang nilai.
+**Konsekuensi:** Perhitungan "terlewat" wajib memakai zona IANA pengguna, bukan `current_date` server. UTC diturunkan saat dibutuhkan (mis. pengingat).
+
+---
+
+## D-013 — Status tugas: 4 nilai tersimpan, `terlewat` turunan
+
+**Tanggal:** 2 Desember 2026
+**Keputusan:** Kolom `status` hanya berisi `belum_mulai`, `dikerjakan`, `siap`, `dikumpulkan`. `terlewat` **tidak disimpan**.
+**Alasan:** `terlewat` berubah karena waktu, bukan aksi pengguna; menyimpannya butuh job penyapu dan berisiko basi.
+**Konsekuensi:** Filter API `?status=terlewat` diterjemahkan menjadi kondisi query (`status <> 'dikumpulkan' and due_date < hari ini di zona pengguna`). Nilai ini tidak valid sebagai input tulis.
+
+---
+
+## D-014 — Tanpa riwayat status tugas
+
+**Tanggal:** 2 Desember 2026
+**Keputusan:** Tidak ada tabel `assignment_status_events`. Hanya `status_changed_at` dan `completed_at`.
+**Alasan:** Belum ada kebutuhan produk yang memakai riwayat status; menyimpannya sekarang hanya menambah volume dan kode.
+**Konsekuensi:** Analitik progres historis tidak mungkin tanpa menambah tabel baru. Timeline tugas yang ditampilkan nanti diturunkan dari `created_at`/`status_changed_at`/`completed_at`.
+
+---
+
+## D-015 — Pengumpulan tugas hanya timestamp
+
+**Tanggal:** 2 Desember 2026
+**Keputusan:** `assignments.completed_at` diisi saat status menjadi `dikumpulkan`, dikosongkan bila status berubah keluar. Tidak ada `submitted_url` atau catatan bukti.
+**Alasan:** Bukti pengumpulan sudah diwakili tautan Drive (`drive_resources`); kolom terpisah menduplikasi data dan memicu pertanyaan "mana yang benar".
+**Konsekuensi:** Invariant ditegakkan CHECK: `(status = 'dikumpulkan') = (completed_at is not null)`.
+
+---
+
+## D-016 — Perubahan jadwal: satu tanggal, append-only
+
+**Tanggal:** 2 Desember 2026
+**Keputusan:** `schedule_changes.effective_date` adalah **satu tanggal** (bukan rentang). Setiap koreksi atau pembatalan adalah record baru; pembatalan menunjuk record asal lewat `reverts_change_id`.
+**Alasan:** Satu record = satu pertemuan, sesuai cara pengguna membaca "kuliah tanggal 8 dipindah/dibatalkan". Rentang menimbulkan ambiguitas saat hanya sebagian pertemuan berubah.
+**Konsekuensi:** `UPDATE` ditolak trigger; riwayat utuh. Jadwal aktif dihitung dari record terbaru per `(class_schedule_id, effective_date)` yang tidak direvert.
+
+---
+
+## D-017 — Lingkungan database: Supabase Singapore + Postgres lokal
+
+**Tanggal:** 2 Desember 2026
+**Keputusan:** Supabase Cloud project Singapore (`ap-southeast-1`, Postgres 17.12) menjadi database bersama untuk dev/staging; Postgres lokal di port 5433 tersedia sebagai alternatif dev offline. Keduanya menerima migrasi `sqlx` yang sama.
+**Alasan:** Pooler Singapore memberi latency lebih rendah (±20–30 ms) daripada Tokyo; Postgres lokal menghindari ketergantungan jaringan saat mengembangkan skema.
+**Konsekuensi:** Dua lingkungan bisa menyimpang bila migrasi lupa dijalankan. Sebelum ada data nyata, project staging/produksi harus dipisah. Kredensial hanya di `.env` (mode `600`), tidak pernah di dokumen atau log.
+
+---
+
+## D-018 — Crate `store` khusus repository PostgreSQL
+
+**Tanggal:** 2 Desember 2026
+**Keputusan:** SQL dan implementasi trait repository ditempatkan di `backend/crates/store`, bukan di `api` atau `core`. `core` hanya memuat trait dan aturan domain; `api` hanya HTTP.
+**Alasan:** Aturan proyek melarang SQL di handler dan tipe HTTP di domain. Crate terpisah menjaga batas itu bisa diperiksa oleh compiler, bukan hanya konvensi.
+**Konsekuensi:** Workspace Rust bertambah satu anggota. Service di `core` bergantung pada trait (`AuthRepository`), sehingga bisa diuji dengan repository palsu tanpa database. Setiap repository baru ditambahkan ke `store`.
+
+---
+
+## D-019 — Ambang rate limit login dan TTL sesi terbatas
+
+**Tanggal:** 2 Desember 2026
+**Keputusan:**
+- Per email: 5 kegagalan → lockout 1 menit; lockout berikutnya 5, 15, lalu 60 menit. Penghitung gagal direset setelah login sukses.
+- Per IP: 10 kegagalan → lockout 5 menit; berikutnya 15, lalu 60 menit.
+- Sesi `scope=password_change` berlaku 15 menit. Sesi penuh mengikuti `SESSION_TTL_HOURS` (default 168 jam).
+- Lockout persisten memakai `users.failed_attempts`/`locked_until` dengan tangga yang sama (5/10/15/20 kegagalan).
+
+**Alasan:** Menahan tebak password tanpa mengunci pengguna sah terlalu lama. Ambang per-email dan per-IP diterapkan juga pada email tidak terdaftar agar `429` tidak menjadi alat enumerasi akun.
+**Konsekuensi:** Limiter in-memory hilang saat restart dan tidak cocok untuk banyak instance tanpa penyimpanan bersama; lockout persisten di database tetap berlaku. Angka ini bisa ditinjau tanpa perubahan skema.

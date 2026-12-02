@@ -24,9 +24,19 @@ impl Config {
         let session_cookie_name =
             env::var("SESSION_COOKIE_NAME").unwrap_or_else(|_| "session".to_string());
 
+        if !is_valid_cookie_name(&session_cookie_name) {
+            anyhow::bail!("SESSION_COOKIE_NAME hanya boleh berisi huruf, angka, '-', '_', dan '.'");
+        }
+
         let session_cookie_domain = env::var("SESSION_COOKIE_DOMAIN")
             .ok()
             .filter(|value| !value.trim().is_empty());
+
+        if let Some(domain) = &session_cookie_domain {
+            if !is_valid_cookie_domain(domain) {
+                anyhow::bail!("SESSION_COOKIE_DOMAIN bukan nama domain yang valid");
+            }
+        }
 
         let session_ttl_hours = env::var("SESSION_TTL_HOURS")
             .ok()
@@ -49,4 +59,21 @@ impl Config {
             cors_allowed_origin,
         })
     }
+}
+
+fn is_valid_cookie_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+}
+
+fn is_valid_cookie_domain(domain: &str) -> bool {
+    let domain = domain.strip_prefix('.').unwrap_or(domain);
+
+    !domain.is_empty()
+        && domain
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '.'))
+        && !domain.contains("..")
 }

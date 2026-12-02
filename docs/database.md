@@ -1,7 +1,7 @@
 # Skema Database
 
-**Status:** Rancangan — migrasi `0002` dan `0003` belum dibuat/dijalankan.
-**Tanggal:** 1 Desember 2026
+**Status:** Terpasang — `0002_announcements.sql` dan `0003_academic.sql` sudah dibuat dan diterapkan ke PostgreSQL lokal dan Supabase Cloud (Singapore, Postgres 17.12) pada 2 Desember 2026. Uji constraint dan RLS lolos di kedua lingkungan.
+**Tanggal:** 1 Desember 2026 (revisi 2 Desember 2026)
 **Rujukan:** `docs/prd.md` §9, `docs/architecture.md`, `docs/decisions.md`, `docs/api.md`.
 
 Dokumen ini merangkum keputusan skema hasil sesi perencanaan, termasuk SQL siap pakai untuk migrasi `0002_announcements.sql` dan `0003_academic.sql`. Sumber kebenaran skema tetap migrasi `sqlx` di `backend/migrations/`; dokumen ini menjelaskan alasannya.
@@ -439,13 +439,15 @@ $$;
 
 ## 6. Dokumen yang harus ikut diperbarui saat implementasi
 
+Sudah diperbarui 2 Desember 2026:
+
 | File | Perubahan |
 |------|-----------|
-| `docs/decisions.md` | Entri baru: RPS 1:1, deadline tanggal + jam opsional, 4 status + `terlewat` turunan, perubahan jadwal satu tanggal, tanpa riwayat status tugas. |
-| `docs/api.md` | Tandai `status=terlewat` sebagai nilai turunan; sesuaikan filter dan contoh respons. |
-| `docs/prd.md` | §9 hapus "dan versinya"; §13 sesuaikan edge case RPS berubah; §17 tandai pertanyaan 6 dan 8 terjawab. |
-| `docs/architecture.md` | Tambahkan 9 tabel akademik + 2 tabel broadcast ke bagian isolasi data. |
-| `docs/progress.md` | Setelah migrasi dibuat dan dijalankan, catat unit kerja baru. |
+| `docs/decisions.md` | D-011 s.d. D-016: RPS 1:1, deadline tanggal + jam opsional, 4 status + `terlewat` turunan, tanpa riwayat status tugas, pengumpulan hanya timestamp, perubahan jadwal satu tanggal. |
+| `docs/api.md` | `terlewat` ditandai nilai turunan; RPS tanpa versi. |
+| `docs/prd.md` | §9 tanpa "versinya"; §13 edge case RPS; §17 pertanyaan 6 dan 8 terjawab. |
+| `docs/architecture.md` | Daftar 11 tabel baru + invariant database + development memakai Postgres lokal. |
+| `docs/progress.md` | Migrasi 0002/0003 tercatat selesai dan terverifikasi. |
 
 ---
 
@@ -456,6 +458,17 @@ cd backend
 sqlx migrate run          # butuh DATABASE_URL yang hidup
 sqlx migrate info
 ```
+
+Hasil 2 Desember 2026: ketiga migrasi terpasang di database lokal `akademik_dev`; 16 tabel aplikasi + `_sqlx_migrations`.
+
+Uji invariant dapat diulang kapan saja (transaksi di-ROLLBACK, aman untuk database dev berisi data):
+
+```bash
+cd backend
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/schema_invariants.sql
+```
+
+Cakupan: FK komposit lintas workspace, `completed_at` ↔ status, trigger append-only, `cancellation`, `extra_session`, `audience`, idempotensi baca pengumuman, RPS unik, `drive_resources`, `archived_at`, dan trigger `updated_at`. Semua lolos.
 
 Uji isolasi tenant minimal:
 

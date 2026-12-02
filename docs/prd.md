@@ -134,7 +134,7 @@ Prioritas: **MVP** atau **Future**. Acceptance criteria adalah hasil yang dapat 
 - **ScheduleChange** — perubahan bertanggal/berlaku, nilai lama dan baru, alasan, status; terkait Course dan opsional jadwal.
 - **Assignment** — tugas terkait Course, deadline, status, prioritas, deskripsi.
 - **DriveResource** — provider, file/folder ID atau URL, nama opsional, jenis, pemilik/ruang, status akses terakhir; jangan menyimpan isi berkas di MVP.
-- **Syllabus** — RPS/tautan/dokumen terkait Course dan versinya.
+- **Syllabus** — RPS/tautan/dokumen terkait Course; satu RPS per mata kuliah (tanpa versi).
 - **LearningOutcome (CPMK)** — kode/teks/urutan pada Syllabus.
 - **Topic/Chapter** — bab/topik, urutan, target minggu, status progres; dapat dipetakan ke satu atau lebih CPMK melalui relasi many-to-many.
 - **Announcement** — broadcast admin: penulis, judul, isi, tingkat kepentingan, audiens (`all` pada MVP), waktu terbit, waktu kedaluwarsa.
@@ -188,7 +188,7 @@ Relasi utama: User 1—1 Workspace (personal, MVP); Workspace 1—N Course; Cour
 - Deadline tanpa waktu, tenggat lewat, zona waktu berubah, atau dua tugas memiliki nama sama: jelaskan aturan tanggal dan identifikasi tugas dengan ID.
 - Perubahan jadwal bertumpuk atau berlaku hanya untuk satu tanggal: tampilkan prioritas/urutan; jangan menimpa jadwal reguler tanpa rekam jejak.
 - Kuliah dibatalkan seluruhnya: sediakan status dibatalkan, berbeda dari perubahan waktu.
-- RPS berubah: izinkan versi baru sambil menjaga progres versi lama atau minta migrasi yang eksplisit.
+- RPS berubah: pengguna mengganti isi RPS yang sama (1:1 dengan mata kuliah); progres topik yang tersisa perlu ditinjau ulang, bukan dimigrasikan otomatis.
 - CPMK/bab dihapus tetapi punya progres/relasi: konfirmasi dampak dan hindari orphan data.
 - Pengguna offline atau permintaan gagal: pertahankan input bila memungkinkan, beri retry yang aman dan jangan membuat duplikasi.
 - Sesi kedaluwarsa di tengah pengisian form: jangan kehilangan input; arahkan login ulang lalu pulihkan.
@@ -244,9 +244,9 @@ Baseline belum tersedia. Ukur setelah pilot dengan persetujuan pengguna.
 3. Folder Drive sudah tersusun per mata kuliah/tugas? Apakah aplikasi boleh meminta akses API ke folder tersebut? **Sementara:** tidak, tautan saja.
 4. Apa sumber perubahan jadwal: input sendiri, broadcast dosen yang diteruskan, kalender, atau kanal lain? Siapa yang berhak menerbitkan perubahan resmi jika shared?
 5. Kanal broadcast yang diinginkan: hanya dalam aplikasi, email, push, Google Calendar, atau integrasi pesan lain? **Sementara:** dalam aplikasi untuk MVP.
-6. Apakah deadline wajib memiliki jam, atau cukup tanggal? Apa default zona waktunya?
+6. ~~Apakah deadline wajib memiliki jam, atau cukup tanggal? Apa default zona waktunya?~~ **Terjawab:** tanggal wajib, jam opsional; tanpa jam berarti 23:59 waktu lokal pengguna (D-012).
 7. RPS/CPMK: apakah cukup dicatat manual, atau harus impor dari PDF/Word? Apakah ada contoh format?
-8. Apakah tugas membutuhkan status "dikumpulkan" saja atau bukti/tautan versi akhir dan tanggal pengumpulan?
+8. ~~Apakah tugas membutuhkan status "dikumpulkan" saja atau bukti/tautan versi akhir dan tanggal pengumpulan?~~ **Terjawab:** status `dikumpulkan` + `completed_at` saja; tidak ada tautan bukti khusus, tautan Drive sudah tersedia terpisah (D-015).
 9. ~~Apakah akun/login dan sinkronisasi antar perangkat menjadi syarat MVP?~~ **Terjawab:** ya, login wajib dan sesi berlaku lintas perangkat.
 10. Target platform hosting, anggaran, bahasa antarmuka, dan preferensi stack apa yang sudah ada? **Sebagian terjawab:** Next.js + Rust + Supabase, subdomain terpisah. Anggaran dan bahasa antarmuka belum.
 11. Berapa lama data/notifikasi perlu disimpan dan apakah perlu ekspor/penghapusan akun pada MVP?

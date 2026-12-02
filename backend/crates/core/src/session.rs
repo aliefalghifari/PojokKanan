@@ -12,6 +12,19 @@ pub fn hash_token(token: &str) -> Vec<u8> {
     Sha256::digest(token.as_bytes()).to_vec()
 }
 
+/// Perbandingan byte konstan-waktu untuk hash token. Perbedaan panjang tidak
+/// dianggap rahasia karena hash SHA-256 selalu 32 byte.
+pub fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
+    if left.len() != right.len() {
+        return false;
+    }
+
+    left.iter()
+        .zip(right)
+        .fold(0u8, |acc, (a, b)| acc | (a ^ b))
+        == 0
+}
+
 /// Token 32 byte dari CSPRNG, dikodekan heksadesimal (64 karakter).
 pub struct SessionToken(String);
 
@@ -48,5 +61,12 @@ mod tests {
             SessionToken::generate().expose(),
             SessionToken::generate().expose()
         );
+    }
+
+    #[test]
+    fn constant_time_equality_compares_content_and_length() {
+        assert!(constant_time_eq(&[1, 2, 3], &[1, 2, 3]));
+        assert!(!constant_time_eq(&[1, 2, 3], &[1, 2, 4]));
+        assert!(!constant_time_eq(&[1, 2], &[1, 2, 3]));
     }
 }

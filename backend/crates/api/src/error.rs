@@ -1,3 +1,4 @@
+use academic_core::DomainError;
 use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
@@ -9,6 +10,7 @@ use serde::Serialize;
 #[derive(Debug)]
 pub enum ApiError {
     Validation(String),
+    InvalidCredentials,
     Unauthenticated,
     Forbidden(String),
     PasswordChangeRequired,
@@ -42,6 +44,33 @@ impl ApiError {
     }
 }
 
+impl From<DomainError> for ApiError {
+    fn from(error: DomainError) -> Self {
+        match error {
+            DomainError::PasswordTooShort { min } => {
+                ApiError::validation(format!("Password minimal {min} karakter"))
+            }
+            DomainError::PasswordTooLong { max } => {
+                ApiError::validation(format!("Password maksimal {max} karakter"))
+            }
+            DomainError::PasswordUnchanged => {
+                ApiError::rule_violation("Password baru tidak boleh sama dengan password lama")
+            }
+            DomainError::InvalidCurrentPassword => ApiError::validation("Password lama salah"),
+            DomainError::InvalidCredentials => ApiError::InvalidCredentials,
+            DomainError::SessionInvalid => ApiError::Unauthenticated,
+            DomainError::PasswordChangeRequired => ApiError::PasswordChangeRequired,
+            DomainError::RateLimited => ApiError::RateLimited,
+            DomainError::Storage => {
+                ApiError::Internal(anyhow::anyhow!("kesalahan penyimpanan auth"))
+            }
+            DomainError::PasswordHash => {
+                ApiError::Internal(anyhow::anyhow!("gagal memproses password"))
+            }
+        }
+    }
+}
+
 impl From<sqlx::Error> for ApiError {
     fn from(error: sqlx::Error) -> Self {
         if matches!(error, sqlx::Error::RowNotFound) {
@@ -70,6 +99,11 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, code, message) = match self {
             Self::Validation(message) => (StatusCode::BAD_REQUEST, "VALIDATION_FAILED", message),
+            Self::InvalidCredentials => (
+                StatusCode::UNAUTHORIZED,
+                "UNAUTHENTICATED",
+                "Email atau password salah".to_string(),
+            ),
             Self::Unauthenticated => (
                 StatusCode::UNAUTHORIZED,
                 "UNAUTHENTICATED",

@@ -4,7 +4,9 @@
 //! Logika domain ada di `academic_core`; SQL hanya di implementasi repository.
 
 pub mod config;
+pub mod cookies;
 pub mod error;
+pub mod extract;
 pub mod middleware;
 pub mod routes;
 pub mod state;
@@ -12,7 +14,7 @@ pub mod state;
 use axum::{
     http::{header, HeaderValue, Method},
     middleware as axum_middleware,
-    routing::get,
+    routing::{get, post},
     Router,
 };
 use tower_http::{
@@ -41,6 +43,14 @@ pub fn build_router(state: AppState) -> anyhow::Result<Router> {
     Ok(Router::new()
         .route("/api/v1/health", get(routes::health::health))
         .route("/api/v1/health/db", get(routes::health::health_db))
+        .route("/api/v1/auth/login", post(routes::auth::login))
+        .route("/api/v1/auth/logout", post(routes::auth::logout))
+        .route("/api/v1/auth/logout-all", post(routes::auth::logout_all))
+        .route("/api/v1/auth/me", get(routes::auth::me))
+        .route(
+            "/api/v1/auth/change-password",
+            post(routes::auth::change_password),
+        )
         .layer(axum_middleware::from_fn_with_state(
             state.clone(),
             origin_guard,

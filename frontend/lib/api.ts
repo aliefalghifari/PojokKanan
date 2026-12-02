@@ -81,3 +81,49 @@ export type Health = {
 export function getHealth(signal?: AbortSignal): Promise<Health> {
   return apiFetch<Health>("/health", { cache: "no-store", signal });
 }
+
+export type UserRole = "admin" | "user";
+
+export type AuthUser = {
+  id: string;
+  email: string;
+  role: UserRole;
+  must_change_password: boolean;
+  timezone: string;
+};
+
+export type AuthResponse = {
+  user: AuthUser;
+};
+
+export function login(email: string, password: string): Promise<AuthResponse> {
+  return apiFetch<AuthResponse>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export function logout(): Promise<void> {
+  return apiFetch<void>("/auth/logout", { method: "POST" });
+}
+
+export function logoutAll(): Promise<void> {
+  return apiFetch<void>("/auth/logout-all", { method: "POST" });
+}
+
+export function getMe(): Promise<AuthResponse> {
+  return apiFetch<AuthResponse>("/auth/me", { cache: "no-store" });
+}
+
+export function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<AuthResponse> {
+  return apiFetch<AuthResponse>("/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({
+      current_password: currentPassword,
+      new_password: newPassword,
+    }),
+  });
+}
