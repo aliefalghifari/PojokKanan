@@ -3,6 +3,8 @@
 //! Lapisan ini tidak boleh bergantung pada Axum, HTTP, atau detail transport.
 //! Semua aturan bisnis dan primitif keamanan (hash password, token sesi) tinggal di sini.
 
+pub mod admin;
+
 pub mod auth;
 
 pub mod error;

@@ -27,3 +27,25 @@ export async function getSessionUser(): Promise<AuthUser | null> {
     return null;
   }
 }
+
+/**
+ * Meneruskan cookie sesi ke API dari Server Component. Dipakai halaman yang
+ * butuh data awal sebelum render, misalnya panel admin.
+ */
+export async function serverApiFetch<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const cookieStore = await cookies();
+  const headers = new Headers(init.headers);
+
+  if (cookieStore.size > 0) {
+    headers.set("cookie", cookieStore.toString());
+  }
+
+  return apiFetch<T>(path, {
+    ...init,
+    headers,
+    cache: "no-store",
+  });
+}

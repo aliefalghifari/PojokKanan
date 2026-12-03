@@ -20,6 +20,9 @@ pub struct CurrentSession {
 
 pub struct FullSession(pub AuthSession);
 
+/// Sesi penuh dengan `role = admin` yang dibaca dari database pada request ini.
+pub struct AdminSession(pub AuthSession);
+
 pub struct ClientContext {
     pub ip: Option<String>,
     pub user_agent: Option<String>,
@@ -57,6 +60,25 @@ impl FromRequestParts<AppState> for FullSession {
         }
 
         Ok(Self(current.session))
+    }
+}
+
+impl FromRequestParts<AppState> for AdminSession {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let FullSession(session) = FullSession::from_request_parts(parts, state).await?;
+
+        // Peran dibaca dari baris `users` yang dimuat saat autentikasi, bukan
+        // dari input klien atau klaim yang bisa dipalsukan.
+        if !session.user().is_admin() {
+            return Err(ApiError::forbidden("Hanya admin yang boleh mengakses"));
+        }
+
+        Ok(Self(session))
     }
 }
 

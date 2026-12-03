@@ -51,6 +51,30 @@ pub fn build_router(state: AppState) -> anyhow::Result<Router> {
             "/api/v1/auth/change-password",
             post(routes::auth::change_password),
         )
+        .route(
+            "/api/v1/admin/users",
+            get(routes::admin::list_users).post(routes::admin::create_user),
+        )
+        .route(
+            "/api/v1/admin/users/{id}/role",
+            axum::routing::patch(routes::admin::change_role),
+        )
+        .route(
+            "/api/v1/admin/users/{id}/reset-password",
+            post(routes::admin::reset_password),
+        )
+        .route(
+            "/api/v1/admin/users/{id}/disable",
+            post(routes::admin::disable_user),
+        )
+        .route(
+            "/api/v1/admin/users/{id}/enable",
+            post(routes::admin::enable_user),
+        )
+        .route(
+            "/api/v1/admin/audit-logs",
+            get(routes::admin::list_audit_logs),
+        )
         .layer(axum_middleware::from_fn_with_state(
             state.clone(),
             origin_guard,

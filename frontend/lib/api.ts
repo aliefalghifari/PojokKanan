@@ -127,3 +127,90 @@ export function changePassword(
     }),
   });
 }
+
+export type AdminUserStatus = "active" | "disabled";
+
+export type AdminUser = {
+  id: string;
+  email: string;
+  role: UserRole;
+  status: AdminUserStatus;
+  must_change_password: boolean;
+  timezone: string;
+  created_at: string;
+  temporary_password_expires_at: string | null;
+};
+
+export type AdminUserList = {
+  users: AdminUser[];
+};
+
+export type TemporaryPasswordResponse = {
+  user: AdminUser;
+  temporary_password: string;
+  expires_at: string;
+};
+
+export type AuditLog = {
+  id: number;
+  actor_id: string | null;
+  actor_email: string | null;
+  action: string;
+  target_type: string | null;
+  target_id: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+};
+
+export type AuditLogList = {
+  logs: AuditLog[];
+};
+
+export function listAdminUsers(): Promise<AdminUserList> {
+  return apiFetch<AdminUserList>("/admin/users", { cache: "no-store" });
+}
+
+export function createAdminUser(
+  email: string,
+  role: UserRole,
+): Promise<TemporaryPasswordResponse> {
+  return apiFetch<TemporaryPasswordResponse>("/admin/users", {
+    method: "POST",
+    body: JSON.stringify({ email, role }),
+  });
+}
+
+export function changeAdminUserRole(
+  id: string,
+  role: UserRole,
+): Promise<{ user: AdminUser }> {
+  return apiFetch<{ user: AdminUser }>(`/admin/users/${id}/role`, {
+    method: "PATCH",
+    body: JSON.stringify({ role }),
+  });
+}
+
+export function resetAdminUserPassword(
+  id: string,
+): Promise<TemporaryPasswordResponse> {
+  return apiFetch<TemporaryPasswordResponse>(
+    `/admin/users/${id}/reset-password`,
+    { method: "POST" },
+  );
+}
+
+export function setAdminUserActive(
+  id: string,
+  active: boolean,
+): Promise<{ user: AdminUser }> {
+  return apiFetch<{ user: AdminUser }>(
+    `/admin/users/${id}/${active ? "enable" : "disable"}`,
+    { method: "POST" },
+  );
+}
+
+export function listAuditLogs(limit = 20): Promise<AuditLogList> {
+  return apiFetch<AuditLogList>(`/admin/audit-logs?limit=${limit}`, {
+    cache: "no-store",
+  });
+}

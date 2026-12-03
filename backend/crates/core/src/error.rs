@@ -36,4 +36,17 @@ pub enum DomainError {
 
     #[error("gagal memproses password")]
     PasswordHash,
+
+    #[error("email tidak valid")]
+    InvalidEmail,
+
+    #[error("email sudah dipakai")]
+    EmailTaken,
+
+    #[error("pengguna tidak ditemukan")]
+    UserNotFound,
+
+    /// Aksi akan menyisakan nol admin aktif. Ditolak di server.
+    #[error("admin terakhir tidak boleh diturunkan atau dinonaktifkan")]
+    LastAdmin,
 }

@@ -74,6 +74,11 @@ export default async function DashboardPage() {
           <Link href="/ganti-password" className={buttonClass("quiet", "md")}>
             Ganti password
           </Link>
+          {user.role === "admin" ? (
+            <Link href="/admin" className={buttonClass("quiet", "md")}>
+              Panel admin
+            </Link>
+          ) : null}
         </div>
       </main>
     </div>

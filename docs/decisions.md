@@ -191,3 +191,19 @@ Keputusan teknis beserta alasannya. Satu keputusan = satu entri. Jika berubah, t
 
 **Alasan:** Menahan tebak password tanpa mengunci pengguna sah terlalu lama. Ambang per-email dan per-IP diterapkan juga pada email tidak terdaftar agar `429` tidak menjadi alat enumerasi akun.
 **Konsekuensi:** Limiter in-memory hilang saat restart dan tidak cocok untuk banyak instance tanpa penyimpanan bersama; lockout persisten di database tetap berlaku. Angka ini bisa ditinjau tanpa perubahan skema.
+
+---
+
+## D-020 — Panel admin: password sementara, pencabutan sesi, proteksi admin terakhir
+
+**Tanggal:** 3 Desember 2026
+**Keputusan:**
+- Pembuatan akun dan reset password menerbitkan password sementara 20 karakter dari CSPRNG (alfabet tanpa karakter ambigu), disimpan hanya sebagai hash Argon2id, dan dikembalikan plaintext **sekali** di respons. `must_change_password = true`, `temp_password_expires_at = now() + 72 jam`.
+- Endpoint `/admin/*` memerlukan sesi penuh dan `role = admin` yang dibaca dari baris `users` pada request tersebut, bukan dari klien.
+- Ubah peran, reset password, dan nonaktifkan akun mencabut seluruh sesi pengguna target dalam transaksi yang sama dengan perubahan data dan audit log.
+- Pemeriksaan "admin aktif terakhir" memakai `SELECT ... FOR UPDATE` pada baris target. Menurunkan atau menonaktifkan admin aktif terakhir ditolak `422 RULE_VIOLATION`.
+- Daftar akun memakai DTO terbatas: id, email, peran, status, timezone, dan timestamp. Hash dan token tidak pernah diserialisasi.
+
+**Alasan:** Mengikuti AGENTS.md #9–#13 dan #25, sekaligus menutup race condition antara dua admin yang saling menurunkan. Mencabut sesi saat peran berubah memastikan hak akses baru tidak tertinggal di sesi lama.
+
+**Konsekuensi:** Admin yang mengubah perannya sendiri ikut kehilangan sesi dan harus login ulang. Operasi enable/disable bersifat idempoten dari sisi status, tetapi tetap menulis audit log setiap dipanggil. Filter audit memakai timestamp RFC 3339; filter tanggal saja belum didukung.

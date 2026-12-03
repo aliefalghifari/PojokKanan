@@ -61,6 +61,12 @@ impl From<DomainError> for ApiError {
             DomainError::SessionInvalid => ApiError::Unauthenticated,
             DomainError::PasswordChangeRequired => ApiError::PasswordChangeRequired,
             DomainError::RateLimited => ApiError::RateLimited,
+            DomainError::InvalidEmail => ApiError::validation("Format email tidak valid"),
+            DomainError::EmailTaken => ApiError::conflict("Email sudah dipakai"),
+            DomainError::UserNotFound => ApiError::NotFound,
+            DomainError::LastAdmin => {
+                ApiError::rule_violation("Admin terakhir tidak boleh diturunkan atau dinonaktifkan")
+            }
             DomainError::Storage => {
                 ApiError::Internal(anyhow::anyhow!("kesalahan penyimpanan auth"))
             }
