@@ -5,6 +5,8 @@ Sumber kebenaran untuk keputusan teknis dan produk PojokKanan / Academic Hub.
 | Dokumen | Isi |
 |---------|-----|
 | `prd.md` | Ruang lingkup produk, requirement, prioritas MVP/future |
+| `brief.md` | Konteks desain: tujuan, pengguna, prinsip, metrik, di luar cakupan |
+| `design.md` | Token visual, komponen, lantai aksesibilitas, baseline audit, backlog desain |
 | `progress.md` | Status implementasi terkini, verifikasi, dan pekerjaan berikutnya |
 | `architecture.md` | Gambaran sistem, batas komponen, autentikasi, alur data |
 | `api.md` | Kontrak API antara frontend dan backend |
